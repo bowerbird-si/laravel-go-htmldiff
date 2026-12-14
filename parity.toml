@@ -1,0 +1,132 @@
+# The PHP parity contract for this port. Format: the kit's parity/README.md.
+# Validate with `scripts/kit parity validate`; the README's parity table is generated from it.
+schema = 1
+
+[upstream]
+package = "ssddanbrown/htmldiff"
+version = "2.0.0"
+commit = "b7bc848b01ae6e26a3e4ad4f07cd816e6faa8fe8"     # the full commit SHA of that release
+license = "MIT"
+url = "https://codeberg.org/danb/HtmlDiff"
+
+[fixtures]
+# The fixtures come from their owner, another port of the same package. `scripts/kit parity sync`
+# copies them into `path` and copies the owner's count here; the owner's ability ids are shared.
+count = 75
+source = "github.com/bowerbird-si/laravel-rust-htmldiff@84f544fcc6f67610d6103246e67e0f020691d8f2:conformance"
+path = "testdata/conformance"
+
+[parity]
+level = "partial"
+verified = 2026-12-14
+
+# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
+# row's status and tests for this port; the ids stay the owner's.
+
+[[ability]]
+id = "diff.core"
+upstream = "Diff::excecute and Diff::build for empty, identical, insert, delete, replace, exact leading-space &nbsp;, edge changes, and newlines between tags"
+status = "planned"
+core = true
+
+[[ability]]
+id = "diff.tags"
+upstream = "HTML tag preservation outside <ins>/<del>, lowercase <img prefix treated as a diffable word token, and attribute-insensitive tag key normalization"
+status = "planned"
+core = true
+
+[[ability]]
+id = "diff.formatting_tags"
+upstream = "Special-case inline formatting tag stack (strong, b, i, em, big, small, u, sub, sup, strike, s) inspecting tag runs when non-tag extraction is empty and matching against the final slice token"
+status = "planned"
+core = true
+
+[[ability]]
+id = "diff.entities"
+upstream = "HTML entities kept as distinct tokens, malformed entity state transitions, and &nbsp; joined with preceding whitespace when more than two tokens exist"
+status = "planned"
+core = true
+
+[[ability]]
+id = "diff.whitespace"
+upstream = "ignoreWhitespaceDifferences option (default true treats whitespace and &nbsp; as equal; false emits diff markup)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "diff.multibyte"
+upstream = "UTF-8 multibyte text (CJK, accented Latin, Hebrew, emoji) tokenization and character-length orphan distance measurement"
+status = "planned"
+core = true
+
+[[ability]]
+id = "diff.granularity"
+upstream = "Multi-pass match granularity (min(4, min(old, new)) down to 1, stopping at first hit) and longest-match block decomposition"
+status = "planned"
+core = true
+
+[[ability]]
+id = "diff.repeating_words"
+upstream = "repeatingWordsAccuracy option (0.0..=1.0, default 1.0) filtering keys whose occurrence count strictly exceeds total new token count * accuracy"
+status = "planned"
+core = true
+
+[[ability]]
+id = "diff.orphan_matches"
+upstream = "orphanMatchThreshold option (0.0..=1.0, default 0.0) removing isolated small matches while advancing prev after every candidate"
+status = "planned"
+core = true
+
+[[ability]]
+id = "diff.block_expressions"
+upstream = "Diff::addBlockExpression grouping matched sequences into single tokens (including nested span end replacement and no flush on boundary) and rejecting duplicate start offsets"
+status = "planned"
+core = true
+
+[[ability]]
+id = "splitter.words"
+upstream = "WordSplitter::convertHtmlToListOfWords splitting HTML tags, entities, whitespace, and Unicode words with trailing punctuation attachment"
+status = "planned"
+core = true
+
+[[ability]]
+id = "diff.heavy_content"
+upstream = "Large tag attributes and heavy HTML inputs complete swiftly within bounded work"
+status = "planned"
+core = true
+
+[[ability]]
+id = "diff.pcre_block_expressions"
+upstream = "Arbitrary PCRE delimiters, modifiers, lookarounds, backreferences, and non-Unicode ASCII shorthand classes in Diff::addBlockExpression"
+status = "planned"
+core = false
+
+[[ability]]
+id = "diff.block_expressions_utf8_and_zero_width"
+upstream = "WordSplitter::findBlocks checking byte offsets on the final byte of multibyte characters, adding mb_strlen to byte offsets, and leaving zero-width matches grouping through EOF"
+status = "planned"
+core = false
+
+[[ability]]
+id = "splitter.unicode_version"
+upstream = "WordSplitter word classification using PCRE2 10.44 (Unicode 15.1) in the pinned PHP 8.4 oracle"
+status = "planned"
+core = false
+
+[[ability]]
+id = "diff.limits_and_builder_lifecycle"
+upstream = "Diff::excecute spelling, single-use mutable build() clearing source strings, unchecked numeric properties, and unbounded input/comparison work"
+status = "planned"
+core = false
+
+[[ability]]
+id = "internal.algorithm_types"
+upstream = "Public PHP algorithm internals: Action, Mode, DiffMatch, Operation, MatchOptions, MatchFinder, and Utils"
+status = "planned"
+core = false
+
+[[ability]]
+id = "diff.debug_printers"
+upstream = "DiffMatch::debug_printWordsFromOld/New and Operation::debug_printDebugInfo echoing to stdout"
+status = "planned"
+core = false
