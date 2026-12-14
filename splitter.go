@@ -52,18 +52,19 @@ func split(text string, expressions []blockExpression, limits Limits, side strin
 		if remaining < math.MaxInt {
 			req = remaining + 1
 		}
-		for _, span := range expression.regex.FindAllStringIndex(text, req) {
-			if totalMatches == limits.MaxBlockMatches {
-				return nil, &Error{
-					Kind:       ErrWorkBudgetExceeded,
-					Side:       side,
-					Name:       "MaxBlockMatches",
-					Expression: expression.original,
-					Max:        limits.MaxBlockMatches,
-					Message:    fmt.Sprintf("%s block expression matching exceeded the work budget of %d matches", side, limits.MaxBlockMatches),
-				}
+		spans := expression.regex.FindAllStringIndex(text, req)
+		if len(spans) > remaining {
+			return nil, &Error{
+				Kind:       ErrWorkBudgetExceeded,
+				Side:       side,
+				Name:       "MaxBlockMatches",
+				Expression: expression.original,
+				Max:        limits.MaxBlockMatches,
+				Message:    fmt.Sprintf("%s block expression matching exceeded the work budget of %d matches", side, limits.MaxBlockMatches),
 			}
-			totalMatches++
+		}
+		totalMatches += len(spans)
+		for _, span := range spans {
 			start, end := span[0], span[1]
 			if start == end {
 				continue

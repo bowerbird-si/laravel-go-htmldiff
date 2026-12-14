@@ -62,14 +62,29 @@ func compileExpression(original string, maxNodes int) (*regexp.Regexp, error) {
 	if _, ok := expandedNodes(parsed, maxNodes); !ok {
 		return nil, fmt.Errorf("expanded regex syntax exceeds %d nodes", maxNodes)
 	}
-	prog, err := syntax.Compile(parsed.Simplify())
+	stripped := stripCaptures(parsed)
+	prog, err := syntax.Compile(stripped.Simplify())
 	if err != nil {
 		return nil, err
 	}
 	if len(prog.Inst) > maxNodes {
 		return nil, fmt.Errorf("compiled regex exceeds %d instructions", maxNodes)
 	}
-	return regexp.Compile(body)
+	return regexp.Compile(stripped.String())
+}
+
+// stripCaptures removes OpCapture wrappers from a validated RE2 syntax tree.
+// Because RE2 has no backreferences and the splitter uses only whole-match
+// offsets, stripping captures preserves match boundaries while preventing
+// regexp.FindAllStringIndex from allocating per-match submatch slots.
+func stripCaptures(re *syntax.Regexp) *syntax.Regexp {
+	if re.Op == syntax.OpCapture && len(re.Sub) == 1 {
+		return stripCaptures(re.Sub[0])
+	}
+	for i, sub := range re.Sub {
+		re.Sub[i] = stripCaptures(sub)
+	}
+	return re
 }
 
 // expandedNodes charges repetitions without materializing their copies. Divide

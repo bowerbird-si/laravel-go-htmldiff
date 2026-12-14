@@ -201,7 +201,7 @@ core = true
 id = "diff.pcre_block_expressions"
 upstream = "Arbitrary PCRE delimiters, modifiers, lookarounds, backreferences, and non-Unicode ASCII shorthand classes in Diff::addBlockExpression"
 status = "diverged"
-reason = "Block expressions use Go RE2 syntax with optional slash delimiters and i/m/s/u/x flags. Lookarounds, backreferences, and unsupported flags return ErrInvalidBlockExpression. RE2 shorthand classes (\\d, \\s, \\w) are ASCII even with /u (so \\w does not match non-ASCII letters), and RE2 \\s excludes vertical tab \\x0b unlike PHP PCRE \\s without /u. Use explicit Unicode properties such as \\p{L} and [\\s\\x0b] where needed."
+reason = "Block expressions use Go RE2 syntax with optional slash delimiters and i/m/s/u/x flags. Lookarounds, backreferences, and unsupported flags return ErrInvalidBlockExpression. /u does not broaden RE2 shorthand classes (\\d, \\s, \\w) beyond ASCII, though /i applies Unicode case folding (for example /\\w/iu matches U+212A and U+017F). RE2 \\s excludes vertical tab \\x0b unlike PHP PCRE \\s without /u. Use explicit Unicode properties such as \\p{L} and \\p{N}, and [\\s\\x0b] where needed."
 tests = [
   "contracts_test.go::TestSlashDelimitersAndFlags",
   "contracts_test.go::TestExtendedMode",

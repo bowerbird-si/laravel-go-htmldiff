@@ -33,7 +33,9 @@ without backtracking.
 The default raw size cap is 4 KiB per pattern and the default count cap
 is 64 patterns. The compiler checks an estimated expanded cost of
 65,536 nodes before simplification, avoiding large counted-repetition
-expansions. It also checks the actual program instruction count against
+expansions, then strips `OpCapture` nodes before compiling so
+`FindAllStringIndex` allocates zero per-match capture slots regardless of
+capture group count. It also checks the actual program instruction count against
 the same limit. The estimate uses overflow-safe integer arithmetic on
 both 32-bit and 64-bit systems. Go's parser can reject some extreme
 counts before package checks run. Every expression passes these checks.

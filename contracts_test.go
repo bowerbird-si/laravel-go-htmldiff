@@ -447,19 +447,82 @@ func TestBoundsMatcherWindowsAndKeyBytes(t *testing.T) {
 	}
 
 	// Separated short matches leaving an unmatched suffix must accumulate window work across subranges.
+	// Prove that the first findMatch call stays under 1,000 windows while cumulative subranges exceed 1,000.
 	var oldB, newB strings.Builder
-	for range 40 {
-		oldB.WriteString("m ")
-		newB.WriteString("m ")
+	for i := range 20 {
+		if i%2 == 0 {
+			oldB.WriteString("m ")
+			newB.WriteString("m ")
+		} else {
+			oldB.WriteString("x ")
+			newB.WriteString("y ")
+		}
 	}
-	for range 60 {
+	for range 25 {
 		oldB.WriteString("left ")
 		newB.WriteString("right ")
 	}
+	oldTokens, err := ConvertHTMLToListOfWords(oldB.String(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newTokens, err := ConvertHTMLToListOfWords(newB.String(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	limits = DefaultLimits()
-	limits.MaxMatchWindows = 200
+	limits.MaxMatchWindows = 1_000
+	probe := newMatchFinder(oldTokens, newTokens, 1.0, true, limits)
+	if _, err := probe.findMatch(search{oldEnd: len(oldTokens), newEnd: len(newTokens)}); err != nil {
+		t.Fatalf("first search unexpectedly exceeded 1,000 windows: %v", err)
+	}
+	if probe.windows >= 1_000 {
+		t.Fatalf("first search used %d windows, want < 1,000", probe.windows)
+	}
 	_, err = New(oldB.String(), newB.String()).Limits(limits).Build()
-	if e := requireError(t, err, ErrWorkBudgetExceeded); e.Name != "MaxMatchWindows" || e.Max != 200 {
+	if e := requireError(t, err, ErrWorkBudgetExceeded); e.Name != "MaxMatchWindows" || e.Max != 1_000 {
 		t.Fatal(e)
+	}
+}
+
+func TestBlockExpressionStripsCapturesAndPreservesBoundaries(t *testing.T) {
+	manyCaptures := strings.Repeat("(a)", 100)
+	re, err := compileExpression(manyCaptures, DefaultLimits().MaxRegexNodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if re.NumSubexp() != 0 {
+		t.Fatalf("NumSubexp() = %d, want 0", re.NumSubexp())
+	}
+
+	// Verify whole-match boundaries stay identical across flags, alternations, and non-greedy quantifiers.
+	for _, tc := range []struct {
+		pattern string
+		text    string
+		want    []string
+	}{
+		{`/(?i:(foo)|(bar))|baz/`, "a FOO b bar c baz", []string{"a", " FOO", " ", "b", " bar", " ", "c", " baz"}},
+		{`/(a.+?)(b)/s`, "x a\nb y", []string{"x", " a\nb", " ", "y"}},
+		{`/^((line) \d+)/m`, "x\nline 42\ny", []string{"x", "\nline 42", "\n", "y"}},
+	} {
+		requireSplit(t, tc.text, []string{tc.pattern}, tc.want...)
+	}
+
+	// Verify capture-heavy patterns do not inflate per-match allocations.
+	captureHeavy := strings.Repeat("(", 200) + "a" + strings.Repeat(")", 200)
+	reHeavy, err := compileExpression(captureHeavy, DefaultLimits().MaxRegexNodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rePlain, err := compileExpression("a", DefaultLimits().MaxRegexNodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reHeavy.NumSubexp() != 0 {
+		t.Fatalf("captureHeavy NumSubexp() = %d, want 0", reHeavy.NumSubexp())
+	}
+	input := strings.Repeat("a", 1_000)
+	if !reflect.DeepEqual(reHeavy.FindAllStringIndex(input, -1), rePlain.FindAllStringIndex(input, -1)) {
+		t.Fatal("capture stripping changed match boundaries")
 	}
 }

@@ -61,8 +61,9 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
   inputs. Token and comparison limits bound work when inputs differ.
 - Block patterns use Go `regexp` (RE2) syntax or PHP-style `/pattern/imsux`. Other delimiters have
   no special meaning. Lookarounds, backreferences, unsupported flags, and oversized syntax trees
-  return `ErrInvalidBlockExpression`. RE2 shorthand classes (`\d`, `\s`, `\w`) are ASCII even with
-  `/u` (unlike PHP `/u` or Rust's Unicode shorthand classes), and RE2 `\s` excludes vertical tab
+  return `ErrInvalidBlockExpression`. `/u` does not broaden RE2 shorthand classes (`\d`, `\s`, `\w`)
+  beyond ASCII (unlike PHP `/u` or Rust's Unicode shorthand classes), though `/i` applies Unicode
+  case folding (for example `/\w/iu` matches `K` and `ſ`). RE2 `\s` also excludes vertical tab
   `\x0b` (unlike PHP PCRE `\s` without `/u`). Use explicit Unicode properties (`\p{L}`, `\p{N}`) or
   `[\s\x0b]` where needed.
 - Grouped matches use UTF-8 start and end byte offsets. Empty regex matches are ignored rather
@@ -102,7 +103,7 @@ The root `htmldiff` package is tested on 64-bit (`amd64`) and 32-bit (`386`) tar
 package overflows 32-bit `int`.
 
 <!-- kit:counts -->
-38 tests · 75 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
+39 tests · 75 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

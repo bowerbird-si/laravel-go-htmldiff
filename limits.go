@@ -96,7 +96,8 @@ var (
 	ErrTooManyTokens = errors.New("too many tokens")
 	// ErrTooManyBlockExpressions identifies too many configured patterns.
 	ErrTooManyBlockExpressions = errors.New("too many block expressions")
-	// ErrWorkBudgetExceeded identifies a build that needs another candidate check beyond the limit.
+	// ErrWorkBudgetExceeded identifies a call exceeding MaxMatchComparisons,
+	// MaxMatchWindows, MaxMatchKeyBytes, or MaxBlockMatches.
 	ErrWorkBudgetExceeded = errors.New("matching work budget exceeded")
 )
 

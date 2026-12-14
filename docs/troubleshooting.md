@@ -15,7 +15,7 @@ All errors returned by `htmldiff` match a sentinel via `errors.Is` and expose st
 | `ErrInputTooLarge` | `Side`, `Actual`, `Max` | `old`, `new`, or `text` exceeds `MaxInputBytes` (default 4 MiB) | Diff smaller document sections or raise `MaxInputBytes` for trusted inputs |
 | `ErrTooManyTokens` | `Side`, `Actual`, `Max` | Tokenization reached `MaxTokens + 1` (default 500,000 per revision) | Split large revisions by section or raise `MaxTokens` for trusted inputs |
 | `ErrTooManyBlockExpressions` | `Actual`, `Max` | More than `MaxBlockExpressions` patterns configured (default 64) | Consolidate patterns or raise `MaxBlockExpressions` |
-| `ErrWorkBudgetExceeded` | `Max`, `Name`, `Side`, `Expression`, `Message` | Matcher or block-expression scan exceeded `MaxMatchComparisons` (10,000,000), `MaxMatchWindows` (10,000,000), `MaxMatchKeyBytes` (64 MiB), or `MaxBlockMatches` (500,000) | Lower `RepeatingWordsAccuracy`, narrow block expressions, split repetitive inputs, or fall back to a non-diff view |
+| `ErrWorkBudgetExceeded` | `Max` (plus `Name`, `Message`, and for block matches `Side`, `Expression` when applicable) | Matcher or block-expression scan exceeded `MaxMatchComparisons` (10,000,000), `MaxMatchWindows` (10,000,000), `MaxMatchKeyBytes` (64 MiB), or `MaxBlockMatches` (500,000) | Lower `RepeatingWordsAccuracy`, narrow block expressions, split repetitive inputs, or fall back to a non-diff view |
 
 ## Common symptoms and fixes
 

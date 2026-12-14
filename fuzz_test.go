@@ -98,6 +98,7 @@ func FuzzDiffWithBlockExpressions(f *testing.F) {
 		{"<p>Due 1 Jan 2026</p>", "<p>Due 12 Feb 2026</p>", `/[0-9]{1,2} (Jan|Feb) [0-9]{4}/`, ""},
 		{"<strong>a &amp; b</strong>", "<b>a &nbsp; c</b>", `/&[a-z]+;/`, `<b>`},
 		{"<img src=\"a\"><b>x</b>", "<img src=\"b\"><i>x</i>", `<img[^>]*>`, `(?:)`},
+		{"&x<b>&amp", "&&amp;&y<i>", `&[a-z]+`, `<b>`},
 		{"<\xff>a\xfe", "<\xfe>b\xff", `\x{FFFD}+`, `/a . b/isx`},
 	} {
 		f.Add(seed[0], seed[1], seed[2], seed[3], byte(0))
