@@ -109,7 +109,7 @@ func (d *Diff) Build() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	finder := newMatchFinder(old, newWords, d.accuracy, d.ignoreWhitespace, d.limits.MaxMatchComparisons)
+	finder := newMatchFinder(old, newWords, d.accuracy, d.ignoreWhitespace, d.limits)
 	matches, err := finder.findMatchingBlocks()
 	if err != nil {
 		return "", err

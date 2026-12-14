@@ -5,6 +5,7 @@
 package htmldiff
 
 import (
+	"fmt"
 	"strings"
 	"unicode/utf8"
 )
@@ -25,9 +26,11 @@ type matchFinder struct {
 	pruneThreshold              float64
 	granularity                 int
 	comparisons, maxComparisons int
+	windows, maxWindows         int
+	keyBytes, maxKeyBytes       int
 }
 
-func newMatchFinder(old, newWords []string, accuracy float64, ignoreWhitespace bool, maxComparisons int) *matchFinder {
+func newMatchFinder(old, newWords []string, accuracy float64, ignoreWhitespace bool, limits Limits) *matchFinder {
 	normalize := func(words []string) []string {
 		keys := make([]string, len(words))
 		for i, word := range words {
@@ -42,8 +45,49 @@ func newMatchFinder(old, newWords []string, accuracy float64, ignoreWhitespace b
 	return &matchFinder{
 		old: normalize(old), new: normalize(newWords),
 		pruneThreshold: float64(len(newWords)) * accuracy,
-		granularity:    min(4, len(old), len(newWords)), maxComparisons: maxComparisons,
+		granularity:    min(4, len(old), len(newWords)),
+		maxComparisons: limits.MaxMatchComparisons,
+		maxWindows:     limits.MaxMatchWindows,
+		maxKeyBytes:    limits.MaxMatchKeyBytes,
 	}
+}
+
+func (f *matchFinder) chargeWindow(window []string) (int, error) {
+	if f.windows == f.maxWindows {
+		return 0, &Error{
+			Kind:    ErrWorkBudgetExceeded,
+			Name:    "MaxMatchWindows",
+			Max:     f.maxWindows,
+			Message: fmt.Sprintf("matching exceeded the work budget of %d windows", f.maxWindows),
+		}
+	}
+	windowBytes := 0
+	for _, token := range window {
+		if len(token) > f.maxKeyBytes-f.keyBytes-windowBytes {
+			return 0, &Error{
+				Kind:    ErrWorkBudgetExceeded,
+				Name:    "MaxMatchKeyBytes",
+				Max:     f.maxKeyBytes,
+				Message: fmt.Sprintf("matching exceeded the work budget of %d key bytes", f.maxKeyBytes),
+			}
+		}
+		windowBytes += len(token)
+	}
+	f.windows++
+	f.keyBytes += windowBytes
+	return windowBytes, nil
+}
+
+func joinWindow(window []string, size int) string {
+	if len(window) == 1 {
+		return window[0]
+	}
+	var b strings.Builder
+	b.Grow(size)
+	for _, token := range window {
+		b.WriteString(token)
+	}
+	return b.String()
 }
 
 type search struct {
@@ -94,7 +138,12 @@ func (f *matchFinder) findMatch(task search) (diffMatch, error) {
 	for width := min(f.granularity, task.oldEnd-task.oldStart, task.newEnd-task.newStart); width > 0; width-- {
 		indices := make(map[string][]int)
 		for end := task.newStart + width - 1; end < task.newEnd; end++ {
-			key := strings.Join(f.new[end-width+1:end+1], "")
+			window := f.new[end-width+1 : end+1]
+			size, err := f.chargeWindow(window)
+			if err != nil {
+				return diffMatch{}, err
+			}
+			key := joinWindow(window, size)
 			indices[key] = append(indices[key], end)
 		}
 		for key, positions := range indices {
@@ -111,7 +160,12 @@ func (f *matchFinder) findMatch(task search) (diffMatch, error) {
 		var best diffMatch
 		bestRun := 0
 		for end := task.oldStart + width - 1; end < task.oldEnd; end++ {
-			key := strings.Join(f.old[end-width+1:end+1], "")
+			window := f.old[end-width+1 : end+1]
+			size, err := f.chargeWindow(window)
+			if err != nil {
+				return diffMatch{}, err
+			}
+			key := joinWindow(window, size)
 			current = current[:0]
 			predecessor := 0
 			for _, position := range indices[key] {

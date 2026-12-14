@@ -3,7 +3,11 @@
 
 package htmldiff
 
-import "unicode/utf8"
+import (
+	"fmt"
+	"math"
+	"unicode/utf8"
+)
 
 // ConvertHTMLToListOfWords splits HTML like PHP's WordSplitter::convertHtmlToListOfWords,
 // with default resource limits.
@@ -41,8 +45,25 @@ func split(text string, expressions []blockExpression, limits Limits, side strin
 	if len(expressions) > 0 {
 		blocks = make(map[int]int)
 	}
+	totalMatches := 0
 	for _, expression := range expressions {
-		for _, span := range expression.regex.FindAllStringIndex(text, -1) {
+		remaining := limits.MaxBlockMatches - totalMatches
+		req := -1
+		if remaining < math.MaxInt {
+			req = remaining + 1
+		}
+		for _, span := range expression.regex.FindAllStringIndex(text, req) {
+			if totalMatches == limits.MaxBlockMatches {
+				return nil, &Error{
+					Kind:       ErrWorkBudgetExceeded,
+					Side:       side,
+					Name:       "MaxBlockMatches",
+					Expression: expression.original,
+					Max:        limits.MaxBlockMatches,
+					Message:    fmt.Sprintf("%s block expression matching exceeded the work budget of %d matches", side, limits.MaxBlockMatches),
+				}
+			}
+			totalMatches++
 			start, end := span[0], span[1]
 			if start == end {
 				continue

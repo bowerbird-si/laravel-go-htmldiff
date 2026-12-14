@@ -10,12 +10,13 @@ context that displays the resulting HTML.
 
 ## Active content in the output
 
-The diff preserves source markup, attributes, and entities. Output can
-contain active content from either input, including removed text and
-attributes. The renderer uses fixed `ins` and `del` wrappers with
-literal `diffins`, `diffdel`, `diffmod`, and `mod` classes. It
-copies user-controlled bytes only from input tokens. It performs no
-HTML sanitization and makes no guarantee of balanced HTML.
+The diff can emit active HTML markup from either input: removed non-tag text and
+`<img` tokens appear inside `<del>`, ordinary deleted tags such as `<hr>` are
+emitted directly outside `<del>`, some deleted formatting tags can be dropped,
+and ordinary attribute-only edits emit the new tag. The renderer uses fixed
+`ins` and `del` wrappers with literal `diffins`, `diffdel`, `diffmod`, and
+`mod` classes. It copies user-controlled bytes only from input tokens. It
+performs no HTML sanitization and makes no guarantee of balanced HTML.
 
 Callers should sanitize the final HTML with an allow-list sanitizer
 before displaying diffs of untrusted content. This boundary applies to
@@ -37,14 +38,17 @@ the same limit. The estimate uses overflow-safe integer arithmetic on
 both 32-bit and 64-bit systems. Go's parser can reject some extreme
 counts before package checks run. Every expression passes these checks.
 
-Regex scanning runs before tokenization and before the matcher work
-counter. RE2's linear-time matching guarantee is for a search, and
-repeated nonoverlapping searches can revisit suffixes for some
-patterns. Match collection and the block-offset map can also consume
-memory proportional to the number of matches under the input and
-pattern limits. Zero-width matches are ignored and duplicate nonempty
-starts fail explicitly. Prefer trusted patterns and lower input and
-pattern limits where callers supply expressions.
+Regex scanning runs before tokenization and before the matcher work counters.
+`FindAllStringIndex` requests at most the remaining `MaxBlockMatches` budget
+plus one span (500,000 by default across all expressions per input), using
+overflow-safe arithmetic. Every returned span, including zero-width matches,
+consumes one unit of `MaxBlockMatches` before empty matches are discarded and
+before growing the block-offset map, so patterns such as `(?:)` cannot allocate
+millions of empty spans on a 4 MiB input. Nonempty duplicate starts fail
+explicitly. RE2's linear-time matching guarantee applies per search, and
+repeated nonoverlapping searches can revisit suffixes on some patterns; prefer
+trusted patterns and lower input and pattern limits where callers supply
+expressions.
 
 ## Large or repetitive input
 
@@ -54,16 +58,19 @@ repeated `&nbsp;` entities do not cause repeated scans of a growing
 whitespace token. The matching-block decomposition uses an explicit
 stack to keep Go call depth independent of the number of blocks.
 
-Highly repetitive windows can produce many candidate occurrences.
-Each candidate check across every width and subrange consumes one
-unit of the per-build comparison budget (10,000,000 by default).
-The caller may prune frequent keys with repeating-word accuracy.
-Window indexing, normalization, regex scanning, and rendering are
-outside the comparison counter. Rebuilding indices across subranges
-can revisit tokens, so the comparison limit is not a wall-clock
-deadline. The byte, token, and regex limits independently constrain
-those phases. `UnlimitedLimits` relaxes the package bounds and is
-intended for trusted inputs.
+Highly repetitive windows or repeated subrange searches over large unmatched
+suffixes are bounded by three independent per-build work budgets:
+
+- `MaxMatchComparisons` (10,000,000 by default) meters every candidate
+  occurrence check across all widths and subranges.
+- `MaxMatchWindows` (10,000,000 by default) meters every new-side window
+  indexed and every old-side window probed across all widths and subranges.
+- `MaxMatchKeyBytes` (64 MiB by default) meters cumulative key bytes before
+  allocating each joined window key across all widths and subranges.
+
+The caller may also prune frequent keys with repeating-word accuracy. None of
+these counters measure elapsed wall-clock time; `UnlimitedLimits` relaxes the
+package bounds and is intended for trusted inputs.
 
 ## Invalid options and malformed input
 
@@ -81,6 +88,9 @@ unchanged. Unicode classification comes from Go 1.27's Unicode 17.0
 tables and is independent of the HTML structure or tag syntax.
 
 The conformance and contract tests cover malformed entities and tags,
-duplicate blocks, zero-width and multibyte spans, regex budgets,
+duplicate blocks, zero-width and multibyte spans, multibyte orphan rune
+counting, regex and match-span budgets, matcher window and key-byte budgets,
 resource validation order, and concurrent calls. Bounded fuzz targets
-exercise diffing, splitting, and grouping with arbitrary strings.
+(`FuzzDiffHTML`, `FuzzSplitWords`, `FuzzBlockExpressions`, and
+`FuzzDiffWithBlockExpressions`) exercise diffing, splitting, grouping, and
+end-to-end grouped rendering with arbitrary strings.

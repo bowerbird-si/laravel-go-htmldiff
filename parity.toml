@@ -114,6 +114,7 @@ tests = [
   "testdata/conformance/cases/splitter.json#unicode-word-entity-classes",
   "testdata/conformance/cases/splitter.json#emoji-and-punctuation",
   "testdata/conformance/cases/options.json#orphan-maximum",
+  "contracts_test.go::TestMultibyteOrphanDistanceUsesRuneCount",
 ]
 core = true
 
@@ -151,6 +152,7 @@ tests = [
   "testdata/conformance/cases/upstream.json#orphan-keep",
   "testdata/conformance/cases/options.json#orphan-advance-discarded",
   "testdata/conformance/cases/options.json#orphan-maximum",
+  "contracts_test.go::TestMultibyteOrphanDistanceUsesRuneCount",
 ]
 core = true
 
@@ -199,7 +201,7 @@ core = true
 id = "diff.pcre_block_expressions"
 upstream = "Arbitrary PCRE delimiters, modifiers, lookarounds, backreferences, and non-Unicode ASCII shorthand classes in Diff::addBlockExpression"
 status = "diverged"
-reason = "Block expressions use Go RE2 syntax with optional slash delimiters and i/m/s/u/x flags. Lookarounds, backreferences, and unsupported flags return ErrInvalidBlockExpression. RE2 shorthand classes are ASCII, including with the u flag. Use explicit Unicode properties for Unicode matching."
+reason = "Block expressions use Go RE2 syntax with optional slash delimiters and i/m/s/u/x flags. Lookarounds, backreferences, and unsupported flags return ErrInvalidBlockExpression. RE2 shorthand classes (\\d, \\s, \\w) are ASCII even with /u (so \\w does not match non-ASCII letters), and RE2 \\s excludes vertical tab \\x0b unlike PHP PCRE \\s without /u. Use explicit Unicode properties such as \\p{L} and [\\s\\x0b] where needed."
 tests = [
   "contracts_test.go::TestSlashDelimitersAndFlags",
   "contracts_test.go::TestExtendedMode",
@@ -224,7 +226,7 @@ core = false
 id = "splitter.unicode_version"
 upstream = "WordSplitter word classification using PCRE2 10.44 (Unicode 15.1) in the pinned PHP 8.4 oracle"
 status = "diverged"
-reason = "Go 1.27 uses Unicode 17.0 category tables. The pinned PHP oracle uses Unicode 15.1 via PCRE2 10.44, so assignments added in newer Unicode versions can affect token boundaries."
+reason = "Go 1.27 uses Unicode 17.0 category tables (while Rust uses Unicode 16 and the pinned PHP 8.4 oracle uses Unicode 15.1 via PCRE2 10.44), so assignments added in newer Unicode versions such as U+1C89, U+0897, and U+16EA0 can affect token boundaries."
 tests = [
   "testdata/conformance/cases/splitter.json#unicode-16-1c89",
   "testdata/conformance/cases/splitter.json#unicode-16-0897",
@@ -236,11 +238,13 @@ core = false
 id = "diff.limits_and_builder_lifecycle"
 upstream = "Diff::excecute spelling, single-use mutable build() clearing source strings, unchecked numeric properties, and unbounded input/comparison work"
 status = "diverged"
-reason = "Go spells the helper Execute and Build supports repeated and concurrent calls after configuration. Typed errors cover numeric options, regex syntax and resource limits. Validation precedes the equal-input shortcut. The comparison budget meters candidate occurrences across matcher passes. Regex scanning and index construction have separate input and pattern bounds."
+reason = "Go spells the helper Execute and Build supports repeated and concurrent calls after configuration. Typed errors cover numeric options, regex syntax, and resource limits. Validation precedes the equal-input shortcut. Limits bound input bytes, tokens, block expression count/bytes/matches (including empty matches), regex AST/program nodes, candidate comparisons, matcher windows, and matcher key bytes."
 tests = [
   "contracts_test.go::TestBuildReusableAndConcurrent",
   "contracts_test.go::TestValidationOrderOnEqualInputs",
   "contracts_test.go::TestBoundsMatchWorkPerBuild",
+  "contracts_test.go::TestBoundsBlockExpressionMatchesIncludingEmpty",
+  "contracts_test.go::TestBoundsMatcherWindowsAndKeyBytes",
   "contracts_test.go::TestRawBlockExpressionByteLimit",
   "contracts_test.go::TestNegativeLimits",
   "contracts_test.go::TestRegexBudgets",

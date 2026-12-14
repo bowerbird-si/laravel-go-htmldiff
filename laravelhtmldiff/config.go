@@ -87,8 +87,11 @@ func (c *Config) readFrom(env *config.Env) {
 	c.Limits.MaxTokens = env.Value("HTMLDIFF_MAX_TOKENS", c.Limits.MaxTokens, parseLimit)
 	c.Limits.MaxBlockExpressions = env.Value("HTMLDIFF_MAX_BLOCK_EXPRESSIONS", c.Limits.MaxBlockExpressions, parseLimit)
 	c.Limits.MaxBlockExpressionBytes = env.Value("HTMLDIFF_MAX_BLOCK_EXPRESSION_BYTES", c.Limits.MaxBlockExpressionBytes, parseLimit)
+	c.Limits.MaxBlockMatches = env.Value("HTMLDIFF_MAX_BLOCK_MATCHES", c.Limits.MaxBlockMatches, parseLimit)
 	c.Limits.MaxRegexNodes = env.Value("HTMLDIFF_MAX_REGEX_NODES", c.Limits.MaxRegexNodes, parseLimit)
 	c.Limits.MaxMatchComparisons = env.Value("HTMLDIFF_MAX_MATCH_COMPARISONS", c.Limits.MaxMatchComparisons, parseLimit)
+	c.Limits.MaxMatchWindows = env.Value("HTMLDIFF_MAX_MATCH_WINDOWS", c.Limits.MaxMatchWindows, parseLimit)
+	c.Limits.MaxMatchKeyBytes = env.Value("HTMLDIFF_MAX_MATCH_KEY_BYTES", c.Limits.MaxMatchKeyBytes, parseLimit)
 }
 
 func parseRatio(raw string) (float64, error) {

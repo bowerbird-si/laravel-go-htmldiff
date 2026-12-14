@@ -35,8 +35,11 @@ input returns an empty slice.
 | `MaxTokens` | 500,000 | Tokens emitted per input. |
 | `MaxBlockExpressions` | 64 | Configured patterns per call. |
 | `MaxBlockExpressionBytes` | 4,096 | Raw bytes per pattern, including delimiters and flags. |
+| `MaxBlockMatches` | 500,000 | Cumulative regex match spans (including empty matches) per input. |
 | `MaxRegexNodes` | 65,536 | Estimated expanded syntax nodes and compiled program instructions per pattern. |
 | `MaxMatchComparisons` | 10,000,000 | Candidate occurrence checks across all matching passes in one build. |
+| `MaxMatchWindows` | 10,000,000 | Cumulative window index builds and probes across all subrange searches in one build. |
+| `MaxMatchKeyBytes` | 67,108,864 | Cumulative window key bytes concatenated across all subrange searches in one build. |
 
 `DefaultLimits()` returns these values. `UnlimitedLimits()` sets every field
 to `math.MaxInt`. The regex engine still applies its own limits. Zero is an
@@ -71,7 +74,7 @@ when available.
 | `ErrInvalidBlockExpression` | Original `Expression`, explanation in `Message`, and underlying `Err`. |
 | `ErrOverlappingBlockExpression` | `Side`, second `Expression` at that start, and byte `Offset`. |
 | `ErrInputTooLarge`, `ErrTooManyTokens` | `Side` (`old`, `new`, or `text`), `Actual` and `Max`. |
-| `ErrWorkBudgetExceeded` | Maximum candidate checks in `Max`. |
+| `ErrWorkBudgetExceeded` | Configured budget in `Max`, optional `Name`, `Side`, `Expression`, and `Message`. |
 
 ## Laravel for Go integration
 
@@ -90,22 +93,28 @@ the defaults with environment overrides.
 | `Limits.MaxTokens` | `HTMLDIFF_MAX_TOKENS` | `DefaultLimits().MaxTokens` |
 | `Limits.MaxBlockExpressions` | `HTMLDIFF_MAX_BLOCK_EXPRESSIONS` | `DefaultLimits().MaxBlockExpressions` |
 | `Limits.MaxBlockExpressionBytes` | `HTMLDIFF_MAX_BLOCK_EXPRESSION_BYTES` | `DefaultLimits().MaxBlockExpressionBytes` |
+| `Limits.MaxBlockMatches` | `HTMLDIFF_MAX_BLOCK_MATCHES` | `DefaultLimits().MaxBlockMatches` |
 | `Limits.MaxRegexNodes` | `HTMLDIFF_MAX_REGEX_NODES` | `DefaultLimits().MaxRegexNodes` |
 | `Limits.MaxMatchComparisons` | `HTMLDIFF_MAX_MATCH_COMPARISONS` | `DefaultLimits().MaxMatchComparisons` |
+| `Limits.MaxMatchWindows` | `HTMLDIFF_MAX_MATCH_WINDOWS` | `DefaultLimits().MaxMatchWindows` |
+| `Limits.MaxMatchKeyBytes` | `HTMLDIFF_MAX_MATCH_KEY_BYTES` | `DefaultLimits().MaxMatchKeyBytes` |
 
-`DefaultConfig()` returns the settings above. `Package.Register` reads
+`DefaultConfig()` returns the settings above. `Package.Register` rejects nil
+receivers, nil registrars, and registrars with a nil environment, then reads
 environment overrides and rejects invalid values before running the non-nil
 callbacks passed to `New`, in order. The numeric ratios must be finite and in
 `[0, 1]`. Limits must be nonnegative base-10 integers. Blank or unset
-environment variables fall back to their defaults via `go.laravel.com/config`,
-while malformed nonblank values fail startup. Startup also fails when the resulting settings
+environment variables (and Laravel's `null`/`empty` spellings) fall back to
+their defaults via `go.laravel.com/config`, while malformed nonblank values
+fail startup. Startup also fails when the resulting settings
 violate the core build's option or pattern validation.
 
 `Config.Validate()` uses the core builder on two empty inputs to apply its
 configuration checks. `Config.Diff(oldHTML, newHTML)` runs the configured build
 on the supplied inputs. `Config.Differ()` and `NewDiffer(cfg)` validate and
 copy the configuration into a concurrency-safe service. `Config.Clone()` and
-`(*Differ).Config()` copy the block expression slice. `(*Differ).Diff` returns
+`(*Differ).Config()` copy the block expression slice (`(*Differ).Config()`
+returns the zero `Config` on a nil receiver). `(*Differ).Diff` returns
 an error on a nil receiver.
 
 `From(ctx)`, `ConfigFrom(ctx)`, and `Diff(ctx, oldHTML, newHTML)` retrieve the

@@ -23,8 +23,12 @@ func NewDiffer(cfg Config) (*Differ, error) {
 	return &Differ{config: cfg.Clone()}, nil
 }
 
-// Config returns an independent copy of the service's Diff settings.
+// Config returns an independent copy of the service's Diff settings, or the
+// zero Config on a nil receiver.
 func (d *Differ) Config() Config {
+	if d == nil {
+		return Config{}
+	}
 	return d.config.Clone()
 }
 
@@ -62,6 +66,9 @@ func (p *Package) Register(app *laravel.Registrar) error {
 
 	cfg := DefaultConfig()
 	env := app.Env()
+	if env == nil {
+		return errors.New("laravelhtmldiff: registrar environment is nil")
+	}
 	cfg.readFrom(env)
 	if err := env.Err(); err != nil {
 		return fmt.Errorf("laravelhtmldiff: %w", err)

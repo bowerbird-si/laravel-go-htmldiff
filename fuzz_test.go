@@ -10,7 +10,9 @@ func fuzzLimits() Limits {
 	return Limits{
 		MaxInputBytes: 2_048, MaxTokens: 256,
 		MaxBlockExpressions: 4, MaxBlockExpressionBytes: 256,
-		MaxRegexNodes: 256, MaxMatchComparisons: 5_000,
+		MaxBlockMatches: 512, MaxRegexNodes: 256,
+		MaxMatchComparisons: 5_000, MaxMatchWindows: 5_000,
+		MaxMatchKeyBytes: 65_536,
 	}
 }
 
@@ -82,12 +84,46 @@ func FuzzBlockExpressions(f *testing.F) {
 		words, err := ConvertHTMLToListOfWordsWithLimits(text, []string{first, second}, fuzzLimits())
 		if err != nil {
 			checkFuzzError(t, err, ErrBlockExpressionTooLong, ErrInvalidBlockExpression,
-				ErrInputTooLarge, ErrTooManyTokens, ErrOverlappingBlockExpression)
+				ErrInputTooLarge, ErrTooManyTokens, ErrOverlappingBlockExpression, ErrWorkBudgetExceeded)
 			return
 		}
 		if strings.Join(words, "") != text {
 			t.Fatalf("grouping changed input bytes: %q", words)
 		}
+	})
+}
+
+func FuzzDiffWithBlockExpressions(f *testing.F) {
+	for _, seed := range [][4]string{
+		{"<p>Due 1 Jan 2026</p>", "<p>Due 12 Feb 2026</p>", `/[0-9]{1,2} (Jan|Feb) [0-9]{4}/`, ""},
+		{"<strong>a &amp; b</strong>", "<b>a &nbsp; c</b>", `/&[a-z]+;/`, `<b>`},
+		{"<img src=\"a\"><b>x</b>", "<img src=\"b\"><i>x</i>", `<img[^>]*>`, `(?:)`},
+		{"<\xff>a\xfe", "<\xfe>b\xff", `\x{FFFD}+`, `/a . b/isx`},
+	} {
+		f.Add(seed[0], seed[1], seed[2], seed[3], byte(0))
+		f.Add(seed[0], seed[1], seed[2], seed[3], byte(255))
+	}
+	f.Fuzz(func(t *testing.T, oldHTML, newHTML, first, second string, options byte) {
+		diff := New(oldHTML, newHTML).Limits(fuzzLimits()).
+			IgnoreWhitespaceDifferences(options&1 == 0).
+			RepeatingWordsAccuracy(float64((options>>1)&7) / 7).
+			OrphanMatchThreshold(float64(options>>4) / 15)
+		if first != "" {
+			diff.AddBlockExpression(first)
+		}
+		if second != "" {
+			diff.AddBlockExpression(second)
+		}
+		got, err := diff.Build()
+		if err != nil {
+			checkFuzzError(t, err, ErrBlockExpressionTooLong, ErrInvalidBlockExpression,
+				ErrInputTooLarge, ErrTooManyTokens, ErrOverlappingBlockExpression, ErrWorkBudgetExceeded)
+			return
+		}
+		if oldHTML == newHTML && got != newHTML {
+			t.Fatal("identical inputs changed")
+		}
+		requireBuild(t, diff.Clone(), got)
 	})
 }
 

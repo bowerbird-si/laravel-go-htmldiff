@@ -94,8 +94,11 @@ func TestEnvironmentOverrides(t *testing.T) {
 			"HTMLDIFF_MAX_TOKENS":                    "12",
 			"HTMLDIFF_MAX_BLOCK_EXPRESSIONS":         "3",
 			"HTMLDIFF_MAX_BLOCK_EXPRESSION_BYTES":    "14",
+			"HTMLDIFF_MAX_BLOCK_MATCHES":             "17",
 			"HTMLDIFF_MAX_REGEX_NODES":               "15",
 			"HTMLDIFF_MAX_MATCH_COMPARISONS":         "16",
+			"HTMLDIFF_MAX_MATCH_WINDOWS":             "18",
+			"HTMLDIFF_MAX_MATCH_KEY_BYTES":           "19",
 		}),
 	})
 	ctx := app.Context(t.Context())
@@ -106,8 +109,11 @@ func TestEnvironmentOverrides(t *testing.T) {
 			MaxTokens:               12,
 			MaxBlockExpressions:     3,
 			MaxBlockExpressionBytes: 14,
+			MaxBlockMatches:         17,
 			MaxRegexNodes:           15,
 			MaxMatchComparisons:     16,
+			MaxMatchWindows:         18,
+			MaxMatchKeyBytes:        19,
 		},
 	}
 	if got := laravelhtmldiff.ConfigFrom(ctx); !reflect.DeepEqual(got, want) {
@@ -173,8 +179,11 @@ func TestMalformedEnvironmentFailsStartup(t *testing.T) {
 		{"HTMLDIFF_MAX_TOKENS", "1.5"},
 		{"HTMLDIFF_MAX_BLOCK_EXPRESSIONS", "999999999999999999999"},
 		{"HTMLDIFF_MAX_BLOCK_EXPRESSION_BYTES", "not-a-number"},
+		{"HTMLDIFF_MAX_BLOCK_MATCHES", "-2"},
 		{"HTMLDIFF_MAX_REGEX_NODES", "abc"},
 		{"HTMLDIFF_MAX_MATCH_COMPARISONS", "-3"},
+		{"HTMLDIFF_MAX_MATCH_WINDOWS", "-4"},
+		{"HTMLDIFF_MAX_MATCH_KEY_BYTES", "-5"},
 	} {
 		t.Run(tc.key+"/"+tc.value, func(t *testing.T) {
 			t.Parallel()
@@ -235,6 +244,12 @@ func TestNilPackage(t *testing.T) {
 	if err := pkg.Register(nil); err == nil || !strings.Contains(err.Error(), "package is nil") {
 		t.Fatalf("nil package Register returned %v, want a nil receiver error", err)
 	}
+	if err := laravelhtmldiff.New().Register(nil); err == nil || !strings.Contains(err.Error(), "registrar is nil") {
+		t.Fatalf("nil registrar Register returned %v, want a nil registrar error", err)
+	}
+	if err := laravelhtmldiff.New().Register(&laravel.Registrar{}); err == nil || !strings.Contains(err.Error(), "environment is nil") {
+		t.Fatalf("zero registrar Register returned %v, want a nil environment error", err)
+	}
 	app, err := laravel.New(laravel.Options{
 		Packages: []laravel.Package{pkg},
 		Env:      config.NewEnv(nil),
@@ -274,6 +289,9 @@ func TestConfigDiffAndDiffer(t *testing.T) {
 func TestNilDiffer(t *testing.T) {
 	t.Parallel()
 	var differ *laravelhtmldiff.Differ
+	if got := differ.Config(); !reflect.DeepEqual(got, laravelhtmldiff.Config{}) {
+		t.Fatalf("nil differ Config() = %+v, want zero Config", got)
+	}
 	if got, err := differ.Diff("old", "new"); got != "" || err == nil || !strings.Contains(err.Error(), "differ is nil") {
 		t.Fatalf("nil differ returned (%q, %v), want a nil receiver error", got, err)
 	}

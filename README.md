@@ -39,6 +39,8 @@ func ExampleExecute() {
 
 The same code is in [`example_test.go`](example_test.go); CI compiles it, and runs it when it has an `// Output:` line.
 
+`htmldiff` preserves HTML markup from both revisions and is not an HTML sanitizer. Always sanitize the final diff HTML with an allowlist sanitizer before rendering untrusted revisions. See [Security and limits](docs/security.md).
+
 ## PHP parity
 
 <!-- kit:parity -->
@@ -59,12 +61,16 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
   inputs. Token and comparison limits bound work when inputs differ.
 - Block patterns use Go `regexp` (RE2) syntax or PHP-style `/pattern/imsux`. Other delimiters have
   no special meaning. Lookarounds, backreferences, unsupported flags, and oversized syntax trees
-  return `ErrInvalidBlockExpression`.
+  return `ErrInvalidBlockExpression`. RE2 shorthand classes (`\d`, `\s`, `\w`) are ASCII even with
+  `/u` (unlike PHP `/u` or Rust's Unicode shorthand classes), and RE2 `\s` excludes vertical tab
+  `\x0b` (unlike PHP PCRE `\s` without `/u`). Use explicit Unicode properties (`\p{L}`, `\p{N}`) or
+  `[\s\x0b]` where needed.
 - Grouped matches use UTF-8 start and end byte offsets. Empty regex matches are ignored rather
-  than grouping the rest of the input.
-- Word splitting uses the Go 1.27 standard library's Unicode 17.0 tables. The pinned PHP 8.4 oracle
-  uses PCRE2 10.44 with Unicode 15.1, so newly assigned code points such as `U+1C89` and `U+0897`
-  classify as word characters in Go.
+  than grouping the rest of the input, and still count toward `Limits.MaxBlockMatches`. Invalid
+  UTF-8 byte sequences in Go strings stay verbatim (unlike Rust's `&str`, which requires valid UTF-8).
+- Word splitting uses the Go 1.27 standard library's Unicode 17.0 tables, while the Rust twin uses
+  Unicode 16 and the pinned PHP 8.4 oracle uses PCRE2 10.44 with Unicode 15.1. Newly assigned code
+  points such as `U+1C89`, `U+0897`, and `U+16EA0` can therefore change token boundaries.
 - PHP's algorithm types (`Action`, `Mode`, `DiffMatch`, `Operation`, `MatchOptions`, `MatchFinder`,
   `Utils`) are unexported implementation details. Use `Diff`, `Execute`, or
   `ConvertHTMLToListOfWords`.
@@ -78,9 +84,10 @@ with no framework dependency, or install the optional `laravelhtmldiff` adapter 
 `laravel.Options.Packages` with `laravelhtmldiff.New()`. See [Getting started](docs/getting-started.md)
 for Laravel setup, environment variables, and defaults.
 
-`htmldiff` preserves input HTML tags and attributes from both revisions and is not an HTML
-sanitizer. Filter the output with an allowlist sanitizer before displaying diffs of untrusted HTML.
-See [Security and limits](docs/security.md).
+`htmldiff` can emit active HTML markup from either revision (including deleted tags emitted outside
+`<del>`, removed text/images inside `<del>`, and attributes from the new revision) and is not an
+HTML sanitizer. Filter the final diff output with an allowlist sanitizer before displaying diffs of
+untrusted HTML. See [Security and limits](docs/security.md).
 
 ## Compatibility
 
@@ -90,8 +97,12 @@ See [Security and limits](docs/security.md).
 | `github.com/bowerbird-si/laravel-go-htmldiff` | `go.laravel.com` v0.3.0 | v0.3.0 | v0.3.0 | 1.27 |
 <!-- /kit:compatibility -->
 
+The root `htmldiff` package is tested on 64-bit (`amd64`) and 32-bit (`386`) targets. The optional
+`laravelhtmldiff` adapter requires 64-bit targets because `go.laravel.com` v0.3.0's `pagination`
+package overflows 32-bit `int`.
+
 <!-- kit:counts -->
-35 tests · 75 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
+38 tests · 75 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

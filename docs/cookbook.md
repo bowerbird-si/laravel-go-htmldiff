@@ -75,7 +75,7 @@ Both `RepeatingWordsAccuracy` and `OrphanMatchThreshold` must be finite values i
 
 ## 4. Share app-wide defaults in Laravel for Go
 
-Register `laravelhtmldiff.New(...)` once in `laravel.Options.Packages`. Environment variables (`HTMLDIFF_*`) load first, followed by your Go callbacks. Call `laravelhtmldiff.Diff(ctx, oldHTML, newHTML)` from any route handler:
+Register `laravelhtmldiff.New(...)` once in `laravel.Options.Packages`. Environment variables (`HTMLDIFF_*`) load first, followed by your Go callbacks. Call `laravelhtmldiff.Diff(ctx, oldHTML, newHTML)` from any route handler (this example returns the raw diff snippet as plain text via `web.Text`; sanitize before serving as `text/html`):
 
 ```go
 app, err := laravel.New(laravel.Options{
@@ -105,25 +105,27 @@ You can also call `cfg.Diff(oldHTML, newHTML)` or `cfg.Differ()` directly outsid
 
 ## 5. Bound untrusted revisions and handle `ErrWorkBudgetExceeded`
 
-For user-edited pages, start from `htmldiff.DefaultLimits()`, tighten the caps you need, and degrade cleanly instead of returning a server error when a repetitive revision hits a limit:
+For user-edited pages, start from `htmldiff.DefaultLimits()`, tighten the caps you need, and return a clear fallback signal (`diffAvailable == false`) instead of propagating an internal error when a repetitive revision hits a limit:
 
 ```go
-limits := htmldiff.DefaultLimits()
-limits.MaxInputBytes = 256 * 1024
-limits.MaxTokens = 50_000
-limits.MaxMatchComparisons = 250_000
+func diffOrFallback(oldHTML, newHTML string) (html string, diffAvailable bool, err error) {
+	limits := htmldiff.DefaultLimits()
+	limits.MaxInputBytes = 256 * 1024
+	limits.MaxTokens = 50_000
+	limits.MaxMatchComparisons = 250_000
 
-html, err := htmldiff.New(oldHTML, newHTML).
-	Limits(limits).
-	Build()
-if errors.Is(err, htmldiff.ErrInputTooLarge) ||
-	errors.Is(err, htmldiff.ErrTooManyTokens) ||
-	errors.Is(err, htmldiff.ErrWorkBudgetExceeded) {
-	// Fall back to a plain side-by-side revision view without diff markup.
-	return "", nil
-}
-if err != nil {
-	return "", err
+	html, err = htmldiff.New(oldHTML, newHTML).
+		Limits(limits).
+		Build()
+	if errors.Is(err, htmldiff.ErrInputTooLarge) ||
+		errors.Is(err, htmldiff.ErrTooManyTokens) ||
+		errors.Is(err, htmldiff.ErrWorkBudgetExceeded) {
+		return "", false, nil // Caller renders a plain side-by-side view without diff markup.
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return html, true, nil
 }
 ```
 
@@ -144,7 +146,7 @@ if err != nil {
 // []string{"a", " été", " ", "b"}
 ```
 
-Remember that `Diff.Build` preserves input HTML tags and attributes from **both** revisions, including removed markup inside `<del>`. Before rendering diffs of untrusted HTML in a browser, pass the final HTML through an allowlist HTML sanitizer configured to permit `ins` and `del` elements and the diff classes (`diffins`, `diffdel`, `diffmod`, `mod`).
+Remember that `Diff.Build` can emit active HTML markup from **both** revisions—including deleted tags emitted outside `<del>`, removed text or `<img` tokens inside `<del>`, and attributes from the new revision. Before rendering diffs of untrusted HTML in a browser, pass the final HTML through an allowlist HTML sanitizer configured to permit `ins` and `del` elements and the diff classes (`diffins`, `diffdel`, `diffmod`, `mod`).
 
 ## Next steps
 

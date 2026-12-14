@@ -15,7 +15,7 @@ All errors returned by `htmldiff` match a sentinel via `errors.Is` and expose st
 | `ErrInputTooLarge` | `Side`, `Actual`, `Max` | `old`, `new`, or `text` exceeds `MaxInputBytes` (default 4 MiB) | Diff smaller document sections or raise `MaxInputBytes` for trusted inputs |
 | `ErrTooManyTokens` | `Side`, `Actual`, `Max` | Tokenization reached `MaxTokens + 1` (default 500,000 per revision) | Split large revisions by section or raise `MaxTokens` for trusted inputs |
 | `ErrTooManyBlockExpressions` | `Actual`, `Max` | More than `MaxBlockExpressions` patterns configured (default 64) | Consolidate patterns or raise `MaxBlockExpressions` |
-| `ErrWorkBudgetExceeded` | `Max` | Matcher needed more than `MaxMatchComparisons` candidate checks (default 10,000,000) | Lower `RepeatingWordsAccuracy`, split repetitive inputs, or fall back to a non-diff view |
+| `ErrWorkBudgetExceeded` | `Max`, `Name`, `Side`, `Expression`, `Message` | Matcher or block-expression scan exceeded `MaxMatchComparisons` (10,000,000), `MaxMatchWindows` (10,000,000), `MaxMatchKeyBytes` (64 MiB), or `MaxBlockMatches` (500,000) | Lower `RepeatingWordsAccuracy`, narrow block expressions, split repetitive inputs, or fall back to a non-diff view |
 
 ## Common symptoms and fixes
 
@@ -36,8 +36,8 @@ All errors returned by `htmldiff` match a sentinel via `errors.Is` and expose st
 
 ### `ErrWorkBudgetExceeded` on long or repetitive HTML pages
 
-- **Cause:** Highly repetitive tokens (for example long tables or repeated words) can generate millions of candidate comparisons in `matchFinder.findMatch`, hitting the default `MaxMatchComparisons` cap of 10,000,000. No partial diff is returned.
-- **Fix:** Lower `RepeatingWordsAccuracy` to prune overly frequent keys, split long pages into smaller sections before diffing, or check `errors.Is(err, htmldiff.ErrWorkBudgetExceeded)` and fall back to a non-diff view. See [Cookbook recipe 5](cookbook.md#5-bound-untrusted-revisions-and-handle-errworkbudgetexceeded).
+- **Cause:** Highly repetitive tokens, long unmatched suffixes across subranges, or broad/empty-matching block expressions can hit `MaxMatchComparisons` (10,000,000), `MaxMatchWindows` (10,000,000), `MaxMatchKeyBytes` (64 MiB), or `MaxBlockMatches` (500,000). No partial diff is returned.
+- **Fix:** Lower `RepeatingWordsAccuracy` to prune overly frequent keys, narrow block expressions that match many empty spans, split long pages into smaller sections before diffing, or check `errors.Is(err, htmldiff.ErrWorkBudgetExceeded)` and fall back to a non-diff view. See [Cookbook recipe 5](cookbook.md#5-bound-untrusted-revisions-and-handle-errworkbudgetexceeded).
 
 ### Changes between spaces and `&nbsp;` are ignored (or unexpectedly highlighted)
 
@@ -51,7 +51,7 @@ All errors returned by `htmldiff` match a sentinel via `errors.Is` and expose st
 
 ### Rendered diff includes unsafe user HTML or scripts from a deleted revision
 
-- **Cause:** `laravel-go-htmldiff` preserves HTML tags and attributes from **both** revisions, including removed markup inside `<del>`. It is not an HTML sanitizer.
+- **Cause:** `laravel-go-htmldiff` can emit active HTML markup from **both** revisions (deleted tags such as `<hr>` or `<script>` appear directly outside `<del>`, removed non-tag content and `<img` tokens appear inside `<del>`, and ordinary attribute-only edits emit the new tag). It is not an HTML sanitizer.
 - **Fix:** Pass the final diff HTML through an allowlist HTML sanitizer configured to allow `ins` and `del` elements and the diff CSS classes (`diffins`, `diffdel`, `diffmod`, `mod`) before rendering untrusted revisions. See [Security and limits](security.md).
 
 ## Next steps

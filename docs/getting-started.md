@@ -57,10 +57,11 @@ if err != nil {
 }
 defer app.Close()
 
+ctx := app.Context(context.Background())
 html, err := laravelhtmldiff.Diff(ctx, "tom jerry", "tom&nbsp;jerry")
 ```
 
-Startup validates every environment override, option range, resource limit, and block expression before serving traffic. One concurrency-safe `*laravelhtmldiff.Differ` is shared across the application. For one-off options, construct a separate `htmldiff.New(oldHTML, newHTML)` builder.
+Startup validates every environment override, option range, resource limit, and block expression before serving traffic. Blank environment values (and Laravel's `null`/`empty` spellings) are treated as unset and select defaults; malformed nonblank values fail startup. One concurrency-safe `*laravelhtmldiff.Differ` is shared across the application. For one-off options, construct a separate `htmldiff.New(oldHTML, newHTML)` builder.
 
 ## Group a date as a single change
 
@@ -80,7 +81,7 @@ This groups the preceding space with each date and produces one `del.diffmod` an
 | `IgnoreWhitespaceDifferences` | `true` | Treats whitespace-only tokens as equal, including literal `&nbsp;`. |
 | `OrphanMatchThreshold` | `0.0` | Higher values discard small isolated matches. |
 | `AddBlockExpression` | None | Groups regex matches into a single diff token. |
-| `Limits` | `DefaultLimits()` | Bounds input bytes, tokens, block expressions, compiled regex nodes, and candidate comparisons. |
+| `Limits` | `DefaultLimits()` | Bounds input bytes, tokens, block expressions and match spans, compiled regex nodes, candidate comparisons, matcher windows, and key bytes. |
 
 ## If a diff fails
 

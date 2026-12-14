@@ -13,8 +13,11 @@ type Limits struct {
 	MaxTokens               int // Emitted tokens per input.
 	MaxBlockExpressions     int // Number of configured expressions.
 	MaxBlockExpressionBytes int // Raw bytes per expression, including delimiters and flags.
+	MaxBlockMatches         int // Cumulative regex match spans (including empty matches) per input.
 	MaxRegexNodes           int // Expanded syntax nodes and compiled instructions per expression.
 	MaxMatchComparisons     int // Candidate occurrence checks per build.
+	MaxMatchWindows         int // Cumulative window index builds and probes per build.
+	MaxMatchKeyBytes        int // Cumulative window key bytes concatenated per build.
 }
 
 // DefaultLimits returns the standard bounds, including a 4 MiB limit per input.
@@ -24,8 +27,11 @@ func DefaultLimits() Limits {
 		MaxTokens:               500_000,
 		MaxBlockExpressions:     64,
 		MaxBlockExpressionBytes: 4 * 1024,
+		MaxBlockMatches:         500_000,
 		MaxRegexNodes:           65_536,
 		MaxMatchComparisons:     10_000_000,
+		MaxMatchWindows:         10_000_000,
+		MaxMatchKeyBytes:        64 * 1024 * 1024,
 	}
 }
 
@@ -37,8 +43,11 @@ func UnlimitedLimits() Limits {
 		MaxTokens:               math.MaxInt,
 		MaxBlockExpressions:     math.MaxInt,
 		MaxBlockExpressionBytes: math.MaxInt,
+		MaxBlockMatches:         math.MaxInt,
 		MaxRegexNodes:           math.MaxInt,
 		MaxMatchComparisons:     math.MaxInt,
+		MaxMatchWindows:         math.MaxInt,
+		MaxMatchKeyBytes:        math.MaxInt,
 	}
 }
 
@@ -51,8 +60,11 @@ func (l Limits) validate() error {
 		{"MaxTokens", l.MaxTokens},
 		{"MaxBlockExpressions", l.MaxBlockExpressions},
 		{"MaxBlockExpressionBytes", l.MaxBlockExpressionBytes},
+		{"MaxBlockMatches", l.MaxBlockMatches},
 		{"MaxRegexNodes", l.MaxRegexNodes},
 		{"MaxMatchComparisons", l.MaxMatchComparisons},
+		{"MaxMatchWindows", l.MaxMatchWindows},
+		{"MaxMatchKeyBytes", l.MaxMatchKeyBytes},
 	} {
 		if field.value < 0 {
 			return &Error{Kind: ErrInvalidOption, Name: field.name, Message: "must be nonnegative"}
@@ -116,6 +128,9 @@ func (e *Error) Error() string {
 	case ErrBlockExpressionTooLong, ErrTooManyBlockExpressions:
 		return fmt.Sprintf("%s (%d exceeds %d)", e.Kind, e.Actual, e.Max)
 	case ErrWorkBudgetExceeded:
+		if e.Message != "" {
+			return e.Message
+		}
 		return fmt.Sprintf("matching exceeded the work budget of %d candidate comparisons", e.Max)
 	default:
 		return fmt.Sprint(e.Kind)

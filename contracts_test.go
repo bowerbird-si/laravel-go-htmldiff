@@ -333,7 +333,7 @@ func TestGranularityFourVersusOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	finder := newMatchFinder(old, newWords, 0.5, true, math.MaxInt)
+	finder := newMatchFinder(old, newWords, 0.5, true, UnlimitedLimits())
 	if finder.granularity != 4 {
 		t.Fatalf("granularity = %d, want 4", finder.granularity)
 	}
@@ -391,4 +391,75 @@ func TestTagNormalization(t *testing.T) {
 func TestHTMLTrustBoundary(t *testing.T) {
 	const html = `<button onclick="doSomething()">"go"&amp;</button>`
 	requireBuild(t, New("", html), `<button onclick="doSomething()"><ins class="diffins">"go"&amp;</ins></button>`)
+}
+
+func TestMultibyteOrphanDistanceUsesRuneCount(t *testing.T) {
+	// " éé " is 4 runes (6 bytes) inside a 10-rune (12-byte) span.
+	// At threshold 0.45, rune counting drops it (4 <= 4.5) while byte counting keeps it (6 > 5.4).
+	const want = `<del class="diffmod">aaa éé bbb</del><ins class="diffmod">ccc éé ddd</ins>`
+	requireBuild(t, New("aaa éé bbb", "ccc éé ddd").OrphanMatchThreshold(0.45), want)
+}
+
+func TestBoundsBlockExpressionMatchesIncludingEmpty(t *testing.T) {
+	// Empty matches like `(?:)` must count toward MaxBlockMatches before full collection.
+	limits := DefaultLimits()
+	limits.MaxBlockMatches = 3
+	_, err := ConvertHTMLToListOfWordsWithLimits("abc", []string{"(?:)"}, limits)
+	if e := requireError(t, err, ErrWorkBudgetExceeded); e.Side != "text" || e.Name != "MaxBlockMatches" || e.Max != 3 {
+		t.Fatal(e)
+	}
+
+	// Cumulative across multiple block expressions on one input.
+	limits.MaxBlockMatches = 2
+	_, err = ConvertHTMLToListOfWordsWithLimits("aa bb", []string{"a", "b"}, limits)
+	if e := requireError(t, err, ErrWorkBudgetExceeded); e.Side != "text" || e.Name != "MaxBlockMatches" || e.Max != 2 {
+		t.Fatal(e)
+	}
+
+	// Explicit zero rejects even a single empty match.
+	limits.MaxBlockMatches = 0
+	_, err = New("a", "b").AddBlockExpression("(?:)").Limits(limits).Build()
+	if e := requireError(t, err, ErrWorkBudgetExceeded); e.Side != "old" || e.Name != "MaxBlockMatches" || e.Max != 0 {
+		t.Fatal(e)
+	}
+
+	// UnlimitedLimits permits scanning without overflow on math.MaxInt.
+	requireBuild(t, New("a b", "a c").AddBlockExpression("(?:)").Limits(UnlimitedLimits()), `a <del class="diffmod">b</del><ins class="diffmod">c</ins>`)
+}
+
+func TestBoundsMatcherWindowsAndKeyBytes(t *testing.T) {
+	// Disjoint revisions probe zero candidate matches (MaxMatchComparisons=0),
+	// yet still bound cumulative window builds/probes and key bytes.
+	limits := DefaultLimits()
+	limits.MaxMatchComparisons = 0
+	limits.MaxMatchWindows = 5
+	_, err := New("<a><b><c><d>", "<w><x><y><z>").Limits(limits).Build()
+	if e := requireError(t, err, ErrWorkBudgetExceeded); e.Name != "MaxMatchWindows" || e.Max != 5 {
+		t.Fatal(e)
+	}
+
+	limits = DefaultLimits()
+	limits.MaxMatchComparisons = 0
+	limits.MaxMatchKeyBytes = 10
+	_, err = New("<a><b><c><d>", "<w><x><y><z>").Limits(limits).Build()
+	if e := requireError(t, err, ErrWorkBudgetExceeded); e.Name != "MaxMatchKeyBytes" || e.Max != 10 {
+		t.Fatal(e)
+	}
+
+	// Separated short matches leaving an unmatched suffix must accumulate window work across subranges.
+	var oldB, newB strings.Builder
+	for range 40 {
+		oldB.WriteString("m ")
+		newB.WriteString("m ")
+	}
+	for range 60 {
+		oldB.WriteString("left ")
+		newB.WriteString("right ")
+	}
+	limits = DefaultLimits()
+	limits.MaxMatchWindows = 200
+	_, err = New(oldB.String(), newB.String()).Limits(limits).Build()
+	if e := requireError(t, err, ErrWorkBudgetExceeded); e.Name != "MaxMatchWindows" || e.Max != 200 {
+		t.Fatal(e)
+	}
 }

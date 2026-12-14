@@ -120,17 +120,30 @@ func TestCookbookRecipes(t *testing.T) {
 
 	t.Run("recipe 5 bounded limits fallback", func(t *testing.T) {
 		t.Parallel()
-		repetitive := strings.Repeat("repeat ", 600)
-		limits := htmldiff.DefaultLimits()
-		limits.MaxInputBytes = 256 * 1024
-		limits.MaxTokens = 50_000
-		limits.MaxMatchComparisons = 100
+		diffOrFallback := func(oldHTML, newHTML string, maxComparisons int) (string, bool, error) {
+			limits := htmldiff.DefaultLimits()
+			limits.MaxInputBytes = 256 * 1024
+			limits.MaxTokens = 50_000
+			limits.MaxMatchComparisons = maxComparisons
 
-		_, err := htmldiff.New(repetitive+"left", repetitive+"right").
-			Limits(limits).
-			Build()
-		if !errors.Is(err, htmldiff.ErrWorkBudgetExceeded) {
-			t.Fatalf("err = %v, want ErrWorkBudgetExceeded", err)
+			html, err := htmldiff.New(oldHTML, newHTML).
+				Limits(limits).
+				Build()
+			if errors.Is(err, htmldiff.ErrInputTooLarge) ||
+				errors.Is(err, htmldiff.ErrTooManyTokens) ||
+				errors.Is(err, htmldiff.ErrWorkBudgetExceeded) {
+				return "", false, nil
+			}
+			if err != nil {
+				return "", false, err
+			}
+			return html, true, nil
+		}
+
+		repetitive := strings.Repeat("repeat ", 600)
+		html, ok, err := diffOrFallback(repetitive+"left", repetitive+"right", 100)
+		if err != nil || ok || html != "" {
+			t.Fatalf("diffOrFallback = (%q, %v, %v), want (\"\", false, nil)", html, ok, err)
 		}
 	})
 
