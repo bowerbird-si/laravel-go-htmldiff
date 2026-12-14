@@ -17,116 +17,255 @@ source = "github.com/bowerbird-si/laravel-rust-htmldiff@84f544fcc6f67610d6103246
 path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-14
-
-# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
-# row's status and tests for this port; the ids stay the owner's.
 
 [[ability]]
 id = "diff.core"
 upstream = "Diff::excecute and Diff::build for empty, identical, insert, delete, replace, exact leading-space &nbsp;, edge changes, and newlines between tags"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#empty",
+  "testdata/conformance/cases/upstream.json#text",
+  "testdata/conformance/cases/upstream.json#insert-letter",
+  "testdata/conformance/cases/upstream.json#delete-letter",
+  "testdata/conformance/cases/upstream.json#replace-letter",
+  "testdata/conformance/cases/upstream.json#newlines",
+  "testdata/conformance/cases/upstream.json#edge-changes",
+  "testdata/conformance/cases/edge.json#identical",
+  "testdata/conformance/cases/edge.json#insert-empty",
+  "testdata/conformance/cases/edge.json#delete-empty",
+  "testdata/conformance/cases/edge.json#single-leading-space",
+  "testdata/conformance/cases/edge.json#double-leading-space",
+  "testdata/conformance/cases/edge.json#tab-leading-space",
+  "conformance_test.go::TestPHPFixtures",
+]
 core = true
 
 [[ability]]
 id = "diff.tags"
 upstream = "HTML tag preservation outside <ins>/<del>, lowercase <img prefix treated as a diffable word token, and attribute-insensitive tag key normalization"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#insert-img",
+  "testdata/conformance/cases/upstream.json#delete-img",
+  "testdata/conformance/cases/edge.json#img-prefix",
+  "testdata/conformance/cases/edge.json#tag-case",
+  "testdata/conformance/cases/edge.json#tag-break-normalization",
+  "testdata/conformance/cases/edge.json#tag-no-name",
+  "testdata/conformance/cases/edge.json#ordinary-attributes",
+  "contracts_test.go::TestTagNormalization",
+]
 core = true
 
 [[ability]]
 id = "diff.formatting_tags"
 upstream = "Special-case inline formatting tag stack (strong, b, i, em, big, small, u, sub, sup, strike, s) inspecting tag runs when non-tag extraction is empty and matching against the final slice token"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#insert-formatting",
+  "testdata/conformance/cases/upstream.json#delete-formatting",
+  "testdata/conformance/cases/edge.json#preceding-text-before-formatting",
+  "testdata/conformance/cases/edge.json#formatting-mismatched-case",
+  "testdata/conformance/cases/edge.json#formatting-mismatched-attributes",
+  "testdata/conformance/cases/edge.json#formatting-end-of-operation",
+  "testdata/conformance/cases/edge.json#formatting-end-token-not-first-close",
+  "testdata/conformance/cases/edge.json#formatting-non-ascii-separator",
+]
 core = true
 
 [[ability]]
 id = "diff.entities"
 upstream = "HTML entities kept as distinct tokens, malformed entity state transitions, and &nbsp; joined with preceding whitespace when more than two tokens exist"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#entities",
+  "testdata/conformance/cases/splitter.json#entity-then-tag",
+  "testdata/conformance/cases/splitter.json#entity-then-space",
+  "testdata/conformance/cases/splitter.json#double-ampersand",
+  "testdata/conformance/cases/splitter.json#leading-nbsp",
+  "testdata/conformance/cases/splitter.json#joined-nbsp",
+  "contracts_test.go::TestJoinsFiftyThousandNBSP",
+]
 core = true
 
 [[ability]]
 id = "diff.whitespace"
 upstream = "ignoreWhitespaceDifferences option (default true treats whitespace and &nbsp; as equal; false emits diff markup)"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#whitespace-default",
+  "testdata/conformance/cases/upstream.json#whitespace-strict",
+  "testdata/conformance/cases/splitter.json#ascii-whitespace",
+  "testdata/conformance/cases/splitter.json#nbsp-scalar",
+]
 core = true
 
 [[ability]]
 id = "diff.multibyte"
 upstream = "UTF-8 multibyte text (CJK, accented Latin, Hebrew, emoji) tokenization and character-length orphan distance measurement"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#chinese",
+  "testdata/conformance/cases/upstream.json#multibyte-space",
+  "testdata/conformance/cases/splitter.json#accents",
+  "testdata/conformance/cases/splitter.json#hebrew",
+  "testdata/conformance/cases/splitter.json#unicode-word-classes",
+  "testdata/conformance/cases/splitter.json#unicode-word-entity-classes",
+  "testdata/conformance/cases/splitter.json#emoji-and-punctuation",
+  "testdata/conformance/cases/options.json#orphan-maximum",
+]
 core = true
 
 [[ability]]
 id = "diff.granularity"
 upstream = "Multi-pass match granularity (min(4, min(old, new)) down to 1, stopping at first hit) and longest-match block decomposition"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#match-granularity",
+  "testdata/conformance/cases/options.json#granularity-four-keeps-whitespace",
+  "testdata/conformance/cases/upstream.json#edge-changes",
+  "contracts_test.go::TestGranularityFourVersusOne",
+]
 core = true
 
 [[ability]]
 id = "diff.repeating_words"
 upstream = "repeatingWordsAccuracy option (0.0..=1.0, default 1.0) filtering keys whose occurrence count strictly exceeds total new token count * accuracy"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/options.json#repetition-0.0",
+  "testdata/conformance/cases/options.json#repetition-0.5",
+  "testdata/conformance/cases/options.json#repetition-1.0",
+  "testdata/conformance/cases/options.json#repetition-threshold-equal",
+  "testdata/conformance/cases/options.json#repetition-half-prunes",
+]
 core = true
 
 [[ability]]
 id = "diff.orphan_matches"
 upstream = "orphanMatchThreshold option (0.0..=1.0, default 0.0) removing isolated small matches while advancing prev after every candidate"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#orphan-drop",
+  "testdata/conformance/cases/upstream.json#orphan-keep",
+  "testdata/conformance/cases/options.json#orphan-advance-discarded",
+  "testdata/conformance/cases/options.json#orphan-maximum",
+]
 core = true
 
 [[ability]]
 id = "diff.block_expressions"
 upstream = "Diff::addBlockExpression grouping matched sequences into single tokens (including nested span end replacement and no flush on boundary) and rejecting duplicate start offsets"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#date-change",
+  "testdata/conformance/cases/options.json#date-group",
+  "testdata/conformance/cases/options.json#nested-shorten-word",
+  "testdata/conformance/cases/options.json#nested-shorten-space",
+  "testdata/conformance/cases/options.json#overlapping-offset",
+  "testdata/conformance/cases/options.json#overlapping-old",
+  "testdata/conformance/cases/options.json#overlapping-new",
+  "testdata/conformance/cases/options.json#slash-flags",
+]
 core = true
 
 [[ability]]
 id = "splitter.words"
 upstream = "WordSplitter::convertHtmlToListOfWords splitting HTML tags, entities, whitespace, and Unicode words with trailing punctuation attachment"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/splitter.json#tags-and-words",
+  "testdata/conformance/cases/splitter.json#empty",
+  "testdata/conformance/cases/splitter.json#first-tag-terminator",
+  "testdata/conformance/cases/splitter.json#unfinished-tag",
+  "testdata/conformance/cases/splitter.json#unfinished-entity",
+  "testdata/conformance/cases/splitter.json#unicode-word-classes",
+]
 core = true
 
 [[ability]]
 id = "diff.heavy_content"
 upstream = "Large tag attributes and heavy HTML inputs complete swiftly within bounded work"
-status = "planned"
+status = "covered"
+tests = [
+  "testdata/conformance/cases/upstream.json#large-attribute",
+  "contracts_test.go::TestLargeAttributesWithSmallMatchBudget",
+  "conformance_test.go::TestPHPFixtures/upstream/large-attribute",
+]
 core = true
 
 [[ability]]
 id = "diff.pcre_block_expressions"
 upstream = "Arbitrary PCRE delimiters, modifiers, lookarounds, backreferences, and non-Unicode ASCII shorthand classes in Diff::addBlockExpression"
-status = "planned"
+status = "diverged"
+reason = "Block expressions use Go RE2 syntax with optional slash delimiters and i/m/s/u/x flags. Lookarounds, backreferences, and unsupported flags return ErrInvalidBlockExpression. RE2 shorthand classes are ASCII, including with the u flag. Use explicit Unicode properties for Unicode matching."
+tests = [
+  "contracts_test.go::TestSlashDelimitersAndFlags",
+  "contracts_test.go::TestExtendedMode",
+]
 core = false
 
 [[ability]]
 id = "diff.block_expressions_utf8_and_zero_width"
 upstream = "WordSplitter::findBlocks checking byte offsets on the final byte of multibyte characters, adding mb_strlen to byte offsets, and leaving zero-width matches grouping through EOF"
-status = "planned"
+status = "diverged"
+reason = "Grouping uses exact regex byte ranges at decoded rune starts and skips zero-width matches. Malformed UTF-8 bytes stay verbatim in split tokens and diff text."
+tests = [
+  "testdata/conformance/cases/options.json#group-trailing-multibyte-byte-suffix",
+  "testdata/conformance/cases/options.json#group-multibyte-start",
+  "testdata/conformance/cases/options.json#group-zero-width",
+  "contracts_test.go::TestBlockSpansAndZeroWidth",
+  "contracts_test.go::TestInvalidUTF8PreservesRawBytes",
+]
 core = false
 
 [[ability]]
 id = "splitter.unicode_version"
 upstream = "WordSplitter word classification using PCRE2 10.44 (Unicode 15.1) in the pinned PHP 8.4 oracle"
-status = "planned"
+status = "diverged"
+reason = "Go 1.27 uses Unicode 17.0 category tables. The pinned PHP oracle uses Unicode 15.1 via PCRE2 10.44, so assignments added in newer Unicode versions can affect token boundaries."
+tests = [
+  "testdata/conformance/cases/splitter.json#unicode-16-1c89",
+  "testdata/conformance/cases/splitter.json#unicode-16-0897",
+  "contracts_test.go::TestUnicode17WordCharacter",
+]
 core = false
 
 [[ability]]
 id = "diff.limits_and_builder_lifecycle"
 upstream = "Diff::excecute spelling, single-use mutable build() clearing source strings, unchecked numeric properties, and unbounded input/comparison work"
-status = "planned"
+status = "diverged"
+reason = "Go spells the helper Execute and Build supports repeated and concurrent calls after configuration. Typed errors cover numeric options, regex syntax and resource limits. Validation precedes the equal-input shortcut. The comparison budget meters candidate occurrences across matcher passes. Regex scanning and index construction have separate input and pattern bounds."
+tests = [
+  "contracts_test.go::TestBuildReusableAndConcurrent",
+  "contracts_test.go::TestValidationOrderOnEqualInputs",
+  "contracts_test.go::TestBoundsMatchWorkPerBuild",
+  "contracts_test.go::TestRawBlockExpressionByteLimit",
+  "contracts_test.go::TestNegativeLimits",
+  "contracts_test.go::TestRegexBudgets",
+  "contracts_test.go::TestTokenLimitsInInputOrder",
+]
 core = false
 
 [[ability]]
 id = "internal.algorithm_types"
 upstream = "Public PHP algorithm internals: Action, Mode, DiffMatch, Operation, MatchOptions, MatchFinder, and Utils"
-status = "planned"
+status = "diverged"
+reason = "Algorithm types and helpers are package-private. Execute, Diff and the public splitter functions expose their behavior."
+tests = [
+  "conformance_test.go::TestPHPFixtures",
+  "contracts_test.go::TestGranularityFourVersusOne",
+]
 core = false
 
 [[ability]]
 id = "diff.debug_printers"
 upstream = "DiffMatch::debug_printWordsFromOld/New and Operation::debug_printDebugInfo echoing to stdout"
-status = "planned"
+status = "diverged"
+reason = "The Go API returns diff output and typed errors. PHP stdout debugging helpers are omitted."
+tests = [
+  "conformance_test.go::TestPHPFixtures",
+  "contracts_test.go::TestHTMLTrustBoundary",
+]
 core = false

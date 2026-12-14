@@ -1,7 +1,7 @@
 # laravel-go-htmldiff
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-htmldiff/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-htmldiff/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-go-htmldiff/blob/main/docs/index.md) [![PHP parity: partial](https://img.shields.io/badge/parity-partial%20%C2%B7%2075%20fixtures-yellow?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-htmldiff/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-htmldiff/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-go-htmldiff/blob/main/docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2075%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
 Go port of [`ssddanbrown/htmldiff`](https://codeberg.org/danb/HtmlDiff): visual HTML diff generator for Laravel for Go.
@@ -42,7 +42,7 @@ Follows [ssddanbrown/htmldiff](https://codeberg.org/danb/HtmlDiff) 2.0.0 (commit
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| partial | 18 | 0 | 0 | 18 | 75 | 2026-12-14 |
+| full | 18 | 12 | 6 | 0 | 75 | 2026-12-14 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/laravel-go-htmldiff/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
@@ -64,10 +64,13 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-htmldiff/blob/main/do
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-2 tests · 75 PHP fixtures (counted by `kit readme`)
+22 tests · 75 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
+## Related packages
+
+- [`laravel-rust-htmldiff`](https://github.com/bowerbird-si/laravel-rust-htmldiff): the Rust version of this package.
 <!-- /kit:related -->
 
 ## Contributing
