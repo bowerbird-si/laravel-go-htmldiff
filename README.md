@@ -53,16 +53,34 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 ## Differences from PHP
 
-None yet. Every deliberate difference is listed here, with its reason.
+- Call `htmldiff.Execute`, not PHP's `Diff::excecute`. Builders are reusable and concurrency-safe
+  after configuration, returning typed `*htmldiff.Error` values with `errors.Is` sentinels.
+  Limits, numeric options, block expressions, and input byte sizes are validated even for equal
+  inputs. Token and comparison limits bound work when inputs differ.
+- Block patterns use Go `regexp` (RE2) syntax or PHP-style `/pattern/imsux`. Other delimiters have
+  no special meaning. Lookarounds, backreferences, unsupported flags, and oversized syntax trees
+  return `ErrInvalidBlockExpression`.
+- Grouped matches use UTF-8 start and end byte offsets. Empty regex matches are ignored rather
+  than grouping the rest of the input.
+- Word splitting uses the Go 1.27 standard library's Unicode 17.0 tables. The pinned PHP 8.4 oracle
+  uses PCRE2 10.44 with Unicode 15.1, so newly assigned code points such as `U+1C89` and `U+0897`
+  classify as word characters in Go.
+- PHP's algorithm types (`Action`, `Mode`, `DiffMatch`, `Operation`, `MatchOptions`, `MatchFinder`,
+  `Utils`) are unexported implementation details. Use `Diff`, `Execute`, or
+  `ConvertHTMLToListOfWords`.
+- PHP's stdout debug helpers are not exposed. Inspect tokens with `ConvertHTMLToListOfWords` and
+  handle failures through `*htmldiff.Error`.
 
 ## Installation and configuration
 
-Install the optional `laravelhtmldiff` adapter in `laravel.Options.Packages`
-with `laravelhtmldiff.New()`. Diff HTML from a request context with
-`laravelhtmldiff.Diff(ctx, oldHTML, newHTML)`. The root `htmldiff` package
-uses only the Go standard library.
+Import `github.com/bowerbird-si/laravel-go-htmldiff` for the standard-library-only core package
+with no framework dependency, or install the optional `laravelhtmldiff` adapter in
+`laravel.Options.Packages` with `laravelhtmldiff.New()`. See [Getting started](docs/getting-started.md)
+for Laravel setup, environment variables, and defaults.
 
-See the [guide](https://github.com/bowerbird-si/laravel-go-htmldiff/blob/main/docs/index.md).
+`htmldiff` preserves input HTML tags and attributes from both revisions and is not an HTML
+sanitizer. Filter the output with an allowlist sanitizer before displaying diffs of untrusted HTML.
+See [Security and limits](docs/security.md).
 
 ## Compatibility
 
@@ -73,13 +91,15 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-htmldiff/blob/main/do
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-34 tests · 75 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
+35 tests · 75 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
 ## Related packages
 
 - [`laravel-rust-htmldiff`](https://github.com/bowerbird-si/laravel-rust-htmldiff): the Rust version of this package.
+- [`laravel-go-markdown`](https://github.com/bowerbird-si/laravel-go-markdown): render Markdown revisions to HTML before diffing them.
+- [`laravel-go-html-to-markdown`](https://github.com/bowerbird-si/laravel-go-html-to-markdown): convert stored HTML revisions to Markdown.
 <!-- /kit:related -->
 
 ## Contributing
