@@ -26,10 +26,14 @@ import (
 	"github.com/bowerbird-si/laravel-go-htmldiff"
 )
 
-// The quick start: the README shows this example, and CI runs it.
-func Example() {
-	fmt.Println(htmldiff.Version != "")
-	// Output: true
+func ExampleExecute() {
+	html, err := htmldiff.Execute("<p>Draft</p>", "<p>Approved</p>")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(html)
+	// Output: <p><del class="diffmod">Draft</del><ins class="diffmod">Approved</ins></p>
 }
 ```
 
@@ -53,6 +57,11 @@ None yet. Every deliberate difference is listed here, with its reason.
 
 ## Installation and configuration
 
+Install the optional `laravelhtmldiff` adapter in `laravel.Options.Packages`
+with `laravelhtmldiff.New()`. Diff HTML from a request context with
+`laravelhtmldiff.Diff(ctx, oldHTML, newHTML)`. The root `htmldiff` package
+uses only the Go standard library.
+
 See the [guide](https://github.com/bowerbird-si/laravel-go-htmldiff/blob/main/docs/index.md).
 
 ## Compatibility
@@ -60,11 +69,11 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-htmldiff/blob/main/do
 <!-- kit:compatibility -->
 | Module | Framework | Lowest supported | Latest tested | Go |
 | --- | --- | --- | --- | --- |
-| `github.com/bowerbird-si/laravel-go-htmldiff` | none | — | — | 1.27 |
+| `github.com/bowerbird-si/laravel-go-htmldiff` | `go.laravel.com` v0.3.0 | v0.3.0 | v0.3.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-22 tests · 75 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
+34 tests · 75 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

@@ -73,6 +73,46 @@ when available.
 | `ErrInputTooLarge`, `ErrTooManyTokens` | `Side` (`old`, `new`, or `text`), `Actual` and `Max`. |
 | `ErrWorkBudgetExceeded` | Maximum candidate checks in `Max`. |
 
+## Laravel for Go integration
+
+The `laravelhtmldiff` subpackage supports Laravel for Go v0.3.0. Add
+`laravelhtmldiff.New()` to `laravel.Options.Packages` to install one
+`*Differ` per application. The zero value of `Package` also installs
+the defaults with environment overrides.
+
+| `Config` field | Environment variable | Default |
+| --- | --- | --- |
+| `RepeatingWordsAccuracy` | `HTMLDIFF_REPEATING_WORDS_ACCURACY` | 1.0 |
+| `IgnoreWhitespaceDifferences` | `HTMLDIFF_IGNORE_WHITESPACE_DIFFERENCES` | true |
+| `OrphanMatchThreshold` | `HTMLDIFF_ORPHAN_MATCH_THRESHOLD` | 0.0 |
+| `BlockExpressions` | Set in code | Empty list |
+| `Limits.MaxInputBytes` | `HTMLDIFF_MAX_INPUT_BYTES` | `DefaultLimits().MaxInputBytes` |
+| `Limits.MaxTokens` | `HTMLDIFF_MAX_TOKENS` | `DefaultLimits().MaxTokens` |
+| `Limits.MaxBlockExpressions` | `HTMLDIFF_MAX_BLOCK_EXPRESSIONS` | `DefaultLimits().MaxBlockExpressions` |
+| `Limits.MaxBlockExpressionBytes` | `HTMLDIFF_MAX_BLOCK_EXPRESSION_BYTES` | `DefaultLimits().MaxBlockExpressionBytes` |
+| `Limits.MaxRegexNodes` | `HTMLDIFF_MAX_REGEX_NODES` | `DefaultLimits().MaxRegexNodes` |
+| `Limits.MaxMatchComparisons` | `HTMLDIFF_MAX_MATCH_COMPARISONS` | `DefaultLimits().MaxMatchComparisons` |
+
+`DefaultConfig()` returns the settings above. `Package.Register` reads
+environment overrides and rejects invalid values before running the non-nil
+callbacks passed to `New`, in order. The numeric ratios must be finite and in
+`[0, 1]`. Limits must be nonnegative base-10 integers. Blank or unset
+environment variables fall back to their defaults via `go.laravel.com/config`,
+while malformed nonblank values fail startup. Startup also fails when the resulting settings
+violate the core build's option or pattern validation.
+
+`Config.Validate()` uses the core builder on two empty inputs to apply its
+configuration checks. `Config.Diff(oldHTML, newHTML)` runs the configured build
+on the supplied inputs. `Config.Differ()` and `NewDiffer(cfg)` validate and
+copy the configuration into a concurrency-safe service. `Config.Clone()` and
+`(*Differ).Config()` copy the block expression slice. `(*Differ).Diff` returns
+an error on a nil receiver.
+
+`From(ctx)`, `ConfigFrom(ctx)`, and `Diff(ctx, oldHTML, newHTML)` retrieve the
+registered service, return a copy of its configuration, and build a diff,
+respectively. They require a context carrying an application that registered
+the service and panic if that scope or service is missing.
+
 ## Block expressions
 
 A slash-delimited expression starts with `/` and ends at the last slash
