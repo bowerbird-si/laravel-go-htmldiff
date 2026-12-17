@@ -95,11 +95,11 @@ untrusted HTML. See [Security and limits](docs/security.md).
 <!-- kit:compatibility -->
 | Module | Framework | Lowest supported | Latest tested | Go |
 | --- | --- | --- | --- | --- |
-| `github.com/bowerbird-si/laravel-go-htmldiff` | `go.laravel.com` v0.3.0 | v0.3.0 | v0.3.0 | 1.27 |
+| `github.com/bowerbird-si/laravel-go-htmldiff` | `go.laravel.com` v0.4.0 | v0.4.0 | v0.4.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 The root `htmldiff` package is tested on 64-bit (`amd64`) and 32-bit (`386`) targets. The optional
-`laravelhtmldiff` adapter requires 64-bit targets because `go.laravel.com` v0.3.0's `pagination`
+`laravelhtmldiff` adapter requires 64-bit targets because `go.laravel.com` v0.4.0's `pagination`
 package overflows 32-bit `int`.
 
 <!-- kit:counts -->

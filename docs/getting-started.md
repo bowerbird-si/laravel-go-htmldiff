@@ -2,7 +2,7 @@
 
 Install the module for Go or Laravel for Go, compare two HTML revisions, and receive annotated HTML with `<ins>` and `<del>` markup.
 
-Use Go 1.27 or later. The optional `laravelhtmldiff` adapter works with `go.laravel.com` v0.3.0, while the root `htmldiff` package imports only the Go standard library.
+Use Go 1.27 or later. The optional `laravelhtmldiff` adapter works with `go.laravel.com` v0.4.0, while the root `htmldiff` package imports only the Go standard library.
 
 ```sh
 go get github.com/bowerbird-si/laravel-go-htmldiff
