@@ -526,3 +526,19 @@ func TestBlockExpressionStripsCapturesAndPreservesBoundaries(t *testing.T) {
 		t.Fatal("capture stripping changed match boundaries")
 	}
 }
+
+func BenchmarkBlockMatchOffsets(b *testing.B) {
+	input := strings.Repeat("a", 1000)
+	for name, pattern := range map[string]string{"plain": "a", "captures": strings.Repeat("(", 200) + "a" + strings.Repeat(")", 200)} {
+		b.Run(name, func(b *testing.B) {
+			re, err := compileExpression(pattern, DefaultLimits().MaxRegexNodes)
+			if err != nil {
+				b.Fatal(err)
+			}
+			b.ReportAllocs()
+			for b.Loop() {
+				re.FindAllStringIndex(input, -1)
+			}
+		})
+	}
+}
